@@ -102,7 +102,7 @@ Every page and call of pinokiod can end in a command on the computer. One guard 
 | Any other device | Only while Home Server is on, or through Remote, and after it entered a code once |
 | A page of another website, in any browser | No |
 
-- **The access code** gives full access and is for the owner's own devices. Others get a code of their own, see People. It is on the Home Server page. "New code" signs all devices out. It is kept in `~/.pinokio/config.json`, outside the Pinokio home, because the server hands out the files of the home.
+- **The code of the super admin** gives full access and is for the owner's own devices. It stays the same until the owner chooses another on the People page, which signs out the devices with the old one. It is kept in `~/.pinokio/config.json`, outside the Pinokio home, because the server hands out the files of the home. Never put a code in the source: the forks are public.
 - **A link on another website** opens a question first, because some pages run a command as soon as they open (`/shell/x?message=...`). Exceptions are the start page, `/connect/` and plain install links, which ask by themselves.
 - **pinokio.co** may make the four `/anywhere` calls that its Remote page needs, and nothing else.
 - **Home Server tells the visitor's address through `X-Forwarded-For`.** Every proxy that Pinokio starts must add this header and `X-Pinokio-Router`. Without them a visitor would look like this computer.
@@ -114,7 +114,8 @@ The **People** page lists who else may use Pinokio. Each person has a code of th
 
 | Role | Can do |
 |---|---|
-| Admin | Everything, also manage people |
+| Super admin | Everything. Built in, cannot be removed. This is the owner. |
+| Admin | Everything, also manage people, but not see or change the code of the super admin |
 | Developer | In the given projects: create, start, stop and delete workspaces, use terminals in them |
 | Viewer | See the given projects, their workspaces and the output |
 
