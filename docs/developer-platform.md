@@ -53,6 +53,15 @@ On the computer that hosts Pinokio, a Claude Code hook updates the running app a
 - **Launcher:** a Pinokio script that installs or runs something. A project may have one; it never needs one.
 - **Workspace:** an environment in which someone works on a project: a folder with its own branch, and what runs in it. It belongs to a project by `project_id`. The "workspaces" on Pinokio's Terminals page are something else: folders in the Pinokio home.
 
+## Working in a project directly
+
+A workspace is not needed to work on a project. The page of a project has a start command, a terminal and **Edit files**, all for the folder of the project itself.
+
+- In code this is the same as a workspace whose id is the id of the project: see `get()` in `server/lib/workspaces.js`. It is in no list and is never deleted.
+- **Stop** ends only the start command here. Terminals in the folder go on, because the owner and others can be at work there.
+- The file editor is Pinokio's own (`server/routes/files.js`). It opens the folders of projects and workspaces, and refuses links that lead out of them. It cannot make new files; use a terminal for that.
+- Several people share one folder and one branch. The last one to save a file wins.
+
 ## How a workspace works
 
 - **Folder:** `~/pinokio-workspaces/<project>/<branch>`, made with `git worktree`. It shares the history with the project, so a commit in one is visible in the other at once. Git allows each branch in one place at a time.
@@ -71,7 +80,7 @@ On the computer that hosts Pinokio, a Claude Code hook updates the running app a
 7. **Project routes answer only Pinokio's own pages,** reads included. This is stricter than the guard, which also lets pages of local apps in.
 8. **Updates come from `hosseinkhojany/pinokio`.** With the upstream address, accepting an update would replace this fork with official Pinokio.
 
-9. **Workspaces run on the host for now.** They keep work apart, they do not lock anyone out: every process can read every folder. Containers belong to Phase 4.
+9. **Everything runs on the host.** Workspaces keep work apart, they do not lock anyone out: every process can read every folder. The owner decided on 2026-12-30 not to build the container phase.
 10. **Creating a workspace runs no hooks of the repository.** Git filters that the repository's own `.git/config` names, such as Git LFS, do run.
 11. **Pinokio deletes only `<root>/<project>/<workspace>`,** whatever the saved list says.
 
@@ -116,7 +125,7 @@ The **People** page lists who else may use Pinokio. Each person has a code of th
 |---|---|
 | Super admin | Everything. Built in, cannot be removed. This is the owner. |
 | Admin | Everything, also manage people, but not see or change the code of the super admin |
-| Developer | In the given projects: create, start, stop and delete workspaces, use terminals in them |
+| Developer | In the given projects: edit files, start and stop commands, use terminals, and create and delete workspaces |
 | Viewer | See the given projects, their workspaces and the output |
 
 - **Closed by default.** For developers and viewers, `server/lib/people.js` names each address and websocket message that is open. Everything else is refused, also what Pinokio adds later. A test compares this with all routes of the server.
@@ -124,7 +133,7 @@ The **People** page lists who else may use Pinokio. Each person has a code of th
 - **Rights are read on each request.** A change or removal also cuts open connections at once. Commands that already run go on.
 - **The log** at the end of the page says who signed in, changed people, or worked on projects and workspaces. It is `~/.pinokio/audit.log`.
 
-**Roles do not isolate.** A developer's commands run as the user of this computer. They can read all files, including the codes in `~/.pinokio/config.json`, and call Pinokio from this computer, which has full access. So a developer must be trusted with everything until workspaces run in containers (Phase 4). A viewer runs nothing, so there the limits hold.
+**Roles do not isolate.** A developer's commands run as the user of this computer. They can read all files, including the codes in `~/.pinokio/config.json`, and call Pinokio from this computer, which has full access. So a developer must be trusted with everything; containers, which would change that, are not planned. A viewer runs nothing, so there the limits hold.
 
 ### What changes for users
 
