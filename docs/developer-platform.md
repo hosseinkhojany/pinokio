@@ -23,6 +23,16 @@ Run the tests of this fork from the pinokiod folder: `node --test test/projects.
 
 On Windows about 60 upstream tests fail without any of this fork's changes, and some files never end by themselves. Use `--test-force-exit --test-timeout=60000`, and compare the failures with those of the unchanged code.
 
+## The running app follows `develop`
+
+On the computer that hosts Pinokio, a Claude Code hook updates the running app after each reply, if there are new commits on `develop` in either repository. It builds a copy of the committed code, restarts the app, and puts the old version back if the new one does not answer.
+
+- It lives in `.claude/`, which is not in Git: `settings.local.json` has the hook, `update-app/` the script and its log.
+- The work runs as the Windows task "Pinokio update". It has no schedule. A task is needed because an app that is started over SSH does not appear on the desktop.
+- Commits that only change `docs`, `.github` or the tests of pinokiod do not restart anything.
+- It does not install packages. After a change of dependencies, run `npm install` here first; the log says so.
+- A restart stops the apps and terminals that run in Pinokio.
+
 ## Where things are in pinokiod
 
 | Area | Where |
