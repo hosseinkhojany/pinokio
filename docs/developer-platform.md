@@ -1,6 +1,6 @@
 # Developer platform: architecture and decisions
 
-This fork grows Pinokio into a self-hosted developer platform, one step at a time. Phase 1 adds **Projects**: open a local folder or clone a Git repository, without turning it into a Pinokio app.
+This fork grows Pinokio into a self-hosted developer platform, one step at a time. Phase 1 added **Projects**: open a local folder or clone a Git repository, without turning it into a Pinokio app. Phase 2 added **Workspaces**: work on several branches of a project at the same time.
 
 ## Two repositories
 
@@ -17,7 +17,7 @@ On Windows, `npm install` in this repository builds native packages. It needs Vi
 
 ## Running the pinokiod tests
 
-Run the tests of this fork from the pinokiod folder: `node --test test/projects.test.js test/projects-page.test.js test/access.test.js test/shell-injection.test.js`
+Run the tests of this fork from the pinokiod folder: `node --test test/projects.test.js test/projects-page.test.js test/workspaces.test.js test/access.test.js test/shell-injection.test.js`
 
 **Before you run the whole suite, point `TEMP` and `TMP` at a folder you can empty afterwards.** On Windows, `test/vault-engine.test.js` leaves about 5 GB behind on every run. A few runs can fill the disk, and Windows then deletes System Restore points.
 
@@ -43,13 +43,21 @@ On the computer that hosts Pinokio, a Claude Code hook updates the running app a
 | My Apps | Every folder in `<home>/api` |
 | Settings kept outside the home | `kernel/store.js`, in `~/.pinokio/config.json` |
 | Who may use the server | `server/lib/access.js` |
+| Workspaces | `server/lib/workspaces.js`, and the same routes, page and script as projects |
 | Projects | `server/lib/projects.js`, `server/routes/projects.js`, `server/views/project*.ejs`, `server/public/projects.js` |
 
 ## Terms
 
 - **Project:** a source folder. It is not an app and not a running process.
 - **Launcher:** a Pinokio script that installs or runs something. A project may have one; it never needs one.
-- **Workspace** (Phase 2): an environment in which someone works on a project. It should refer to a project by `id`.
+- **Workspace:** an environment in which someone works on a project: a folder with its own branch, and what runs in it. It belongs to a project by `project_id`. The "workspaces" on Pinokio's Terminals page are something else: folders in the Pinokio home.
+
+## How a workspace works
+
+- **Folder:** `~/pinokio-workspaces/<project>/<branch>`, made with `git worktree`. It shares the history with the project, so a commit in one is visible in the other at once. Git allows each branch in one place at a time.
+- **Start** runs one command that the user enters, such as `npm run dev`, as a shell of Pinokio. **Stop** ends everything that runs in the folder, terminals and agents too. **Restart** does both.
+- **Status** is not saved. It is read from Pinokio's list of shells each time, so it is right after a crash or a restart of Pinokio. Nothing starts again by itself.
+- **Delete** removes the folder and keeps the branch with its commits. It asks once more when files are not committed. Files that Git ignores, such as `.env`, go without a second question.
 
 ## Decisions
 
@@ -61,6 +69,18 @@ On the computer that hosts Pinokio, a Claude Code hook updates the running app a
 6. **A clone only deletes a folder it created itself.**
 7. **Project routes answer only Pinokio's own pages,** reads included. This is stricter than the guard, which also lets pages of local apps in.
 8. **Updates come from `hosseinkhojany/pinokio`.** With the upstream address, accepting an update would replace this fork with official Pinokio.
+
+9. **Workspaces run on the host for now.** They keep work apart, they do not lock anyone out: every process can read every folder. Containers belong to Phase 4.
+10. **Creating a workspace runs no hooks of the repository.** Git filters that the repository's own `.git/config` names, such as Git LFS, do run.
+11. **Pinokio deletes only `<root>/<project>/<workspace>`,** whatever the saved list says.
+
+## Limits of Phase 2
+
+- A new workspace has only what is in Git: no `node_modules` and no `.env`. Install and copy them first.
+- Two workspaces that start the same server need different ports.
+- One start command for each workspace. Anything more runs in a terminal.
+- Creating a workspace of a very large repository shows no progress and cannot be cancelled.
+- Submodules are not checked out.
 
 ## Limits of Phase 1
 
