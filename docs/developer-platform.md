@@ -1,6 +1,6 @@
 # Developer platform: architecture and decisions
 
-This fork grows Pinokio into a self-hosted developer platform, one step at a time. Phase 1 added **Projects**: open a local folder or clone a Git repository, without turning it into a Pinokio app. Phase 2 added **Workspaces**: work on several branches of a project at the same time.
+This fork grows Pinokio into a self-hosted developer platform, one step at a time. Phase 1 added **Projects**: open a local folder or clone a Git repository, without turning it into a Pinokio app. Phase 2 added **Workspaces**: work on several branches of a project at the same time. Phase 3 added **People**: give others access to chosen projects.
 
 ## Two repositories
 
@@ -17,7 +17,7 @@ On Windows, `npm install` in this repository builds native packages. It needs Vi
 
 ## Running the pinokiod tests
 
-Run the tests of this fork from the pinokiod folder: `node --test test/projects.test.js test/projects-page.test.js test/workspaces.test.js test/access.test.js test/shell-injection.test.js`
+Run the tests of this fork from the pinokiod folder: `node --test test/projects.test.js test/projects-page.test.js test/workspaces.test.js test/people.test.js test/access.test.js test/shell-injection.test.js`
 
 **Before you run the whole suite, point `TEMP` and `TMP` at a folder you can empty afterwards.** On Windows, `test/vault-engine.test.js` leaves about 5 GB behind on every run. A few runs can fill the disk, and Windows then deletes System Restore points.
 
@@ -43,6 +43,7 @@ On the computer that hosts Pinokio, a Claude Code hook updates the running app a
 | My Apps | Every folder in `<home>/api` |
 | Settings kept outside the home | `kernel/store.js`, in `~/.pinokio/config.json` |
 | Who may use the server | `server/lib/access.js` |
+| People, roles and the log | `server/lib/people.js`, `server/routes/people.js`, `server/views/people.ejs`, `server/public/people.js` |
 | Workspaces | `server/lib/workspaces.js`, and the same routes, page and script as projects |
 | Projects | `server/lib/projects.js`, `server/routes/projects.js`, `server/views/project*.ejs`, `server/public/projects.js` |
 
@@ -97,15 +98,32 @@ Every page and call of pinokiod can end in a command on the computer. One guard 
 | Visitor | Access |
 |---|---|
 | A program on this computer (such as `pterm`), or a browser here on `localhost` | Yes |
-| A device that comes through Remote | Yes. Tailscale signed it in. |
-| Any other device | Only while Home Server is on, and after it entered the access code once |
+| A device of the Tailscale user that owns the Remote device | Yes. Tailscale says who asks. |
+| Any other device | Only while Home Server is on, or through Remote, and after it entered a code once |
 | A page of another website, in any browser | No |
 
-- **The access code** is on the Home Server page. "New code" signs all devices out. It is kept in `~/.pinokio/config.json`, outside the Pinokio home, because the server hands out the files of the home.
+- **The access code** gives full access and is for the owner's own devices. Others get a code of their own, see People. It is on the Home Server page. "New code" signs all devices out. It is kept in `~/.pinokio/config.json`, outside the Pinokio home, because the server hands out the files of the home.
 - **A link on another website** opens a question first, because some pages run a command as soon as they open (`/shell/x?message=...`). Exceptions are the start page, `/connect/` and plain install links, which ask by themselves.
 - **pinokio.co** may make the four `/anywhere` calls that its Remote page needs, and nothing else.
 - **Home Server tells the visitor's address through `X-Forwarded-For`.** Every proxy that Pinokio starts must add this header and `X-Pinokio-Router`. Without them a visitor would look like this computer.
 - **Another Pinokio on the network speaks for itself only.** Upstream believed any address it claimed, so it could open ports and read files here.
+
+### People
+
+The **People** page lists who else may use Pinokio. Each person has a code of their own, a role and a list of projects.
+
+| Role | Can do |
+|---|---|
+| Admin | Everything, also manage people |
+| Developer | In the given projects: create, start, stop and delete workspaces, use terminals in them |
+| Viewer | See the given projects, their workspaces and the output |
+
+- **Closed by default.** For developers and viewers, `server/lib/people.js` names each address and websocket message that is open. Everything else is refused, also what Pinokio adds later. A test compares this with all routes of the server.
+- **Their websocket messages are made anew** from the allowed parts, with the folder of the workspace. The page of a shell gets a fixed folder and command too.
+- **Rights are read on each request.** A change or removal also cuts open connections at once. Commands that already run go on.
+- **The log** at the end of the page says who signed in, changed people, or worked on projects and workspaces. It is `~/.pinokio/audit.log`.
+
+**Roles do not isolate.** A developer's commands run as the user of this computer. They can read all files, including the codes in `~/.pinokio/config.json`, and call Pinokio from this computer, which has full access. So a developer must be trusted with everything until workspaces run in containers (Phase 4). A viewer runs nothing, so there the limits hold.
 
 ### What changes for users
 
@@ -116,10 +134,9 @@ Every page and call of pinokiod can end in a command on the computer. One guard 
 
 ### Limits
 
-- Everyone with the code can do everything. There are no separate users or roles.
 - Home Server over `http://` is not encrypted. Someone who can read the network traffic can take the login.
 - Apps that Pinokio runs are not covered. An app that listens on the network is open to the network.
-- Everyone in the Tailscale network who can reach the Remote device can use Pinokio.
+- There is one group of people. Separate teams and a role for each project do not exist yet.
 - Any program on this computer is trusted, and so is a web page that such a program serves on `localhost`.
 
 Pushing to `main` of this repository starts the release workflow.
