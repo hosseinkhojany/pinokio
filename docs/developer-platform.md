@@ -17,7 +17,7 @@ On Windows, `npm install` in this repository builds native packages. It needs Vi
 
 ## Running the pinokiod tests
 
-Run the project tests from the pinokiod folder: `node --test test/projects.test.js test/projects-page.test.js`
+Run the tests of this fork from the pinokiod folder: `node --test test/projects.test.js test/projects-page.test.js test/access.test.js test/shell-injection.test.js`
 
 **Before you run the whole suite, point `TEMP` and `TMP` at a folder you can empty afterwards.** On Windows, `test/vault-engine.test.js` leaves about 5 GB behind on every run. A few runs can fill the disk, and Windows then deletes System Restore points.
 
@@ -32,6 +32,7 @@ On Windows about 60 upstream tests fail without any of this fork's changes, and 
 | Script and shell execution | `server/socket.js`, `kernel/api`, `kernel/shell.js` |
 | My Apps | Every folder in `<home>/api` |
 | Settings kept outside the home | `kernel/store.js`, in `~/.pinokio/config.json` |
+| Who may use the server | `server/lib/access.js` |
 | Projects | `server/lib/projects.js`, `server/routes/projects.js`, `server/views/project*.ejs`, `server/public/projects.js` |
 
 ## Terms
@@ -48,7 +49,7 @@ On Windows about 60 upstream tests fail without any of this fork's changes, and 
 4. **Clones go to `~/pinokio-projects` by default, not into the Pinokio home.** The server hands out the files of the home over HTTP.
 5. **Clone runs `git` with an argument list, never through a shell.** Addresses with a password or token are refused, because they would show in the process list and stay in `.git/config`.
 6. **A clone only deletes a folder it created itself.**
-7. **Project routes answer only Pinokio's own pages,** reads included.
+7. **Project routes answer only Pinokio's own pages,** reads included. This is stricter than the guard, which also lets pages of local apps in.
 8. **Updates come from `hosseinkhojany/pinokio`.** With the upstream address, accepting an update would replace this fork with official Pinokio.
 
 ## Limits of Phase 1
@@ -59,14 +60,36 @@ On Windows about 60 upstream tests fail without any of this fork's changes, and 
 - Network folders are refused, including WSL paths.
 - If Pinokio quits during a clone, the unfinished folder stays and must be deleted by hand.
 
-## Known security problems
+## Who may use the server
 
-These come from upstream and were found by reading the code. They are the next piece of work.
+Every page and call of pinokiod can end in a command on the computer. One guard decides who gets in: `server/lib/access.js`. It runs before everything else, also for the websocket.
 
-1. **Anyone who can reach the server can run commands on the host.** It listens on all network interfaces, has no login, allows every website (CORS `*`), and its websocket does not check where a request comes from. The checks on project routes do not change this.
-2. **`/launcher/download` and `/checkpoints/install` put the Git address into a shell command.** The quoting does not stop `$(...)` in bash.
-3. **`/openfs` puts a folder name into a shell command.**
+| Visitor | Access |
+|---|---|
+| A program on this computer (such as `pterm`), or a browser here on `localhost` | Yes |
+| A device that comes through Remote | Yes. Tailscale signed it in. |
+| Any other device | Only while Home Server is on, and after it entered the access code once |
+| A page of another website, in any browser | No |
 
-Home Server, Remote and the `pterm` command line depend on today's access, so each needs a test before the first problem is fixed.
+- **The access code** is on the Home Server page. "New code" signs all devices out. It is kept in `~/.pinokio/config.json`, outside the Pinokio home, because the server hands out the files of the home.
+- **A link on another website** opens a question first, because some pages run a command as soon as they open (`/shell/x?message=...`). Exceptions are the start page, `/connect/` and plain install links, which ask by themselves.
+- **pinokio.co** may make the four `/anywhere` calls that its Remote page needs, and nothing else.
+- **Home Server tells the visitor's address through `X-Forwarded-For`.** Every proxy that Pinokio starts must add this header and `X-Pinokio-Router`. Without them a visitor would look like this computer.
+- **Another Pinokio on the network speaks for itself only.** Upstream believed any address it claimed, so it could open ports and read files here.
+
+### What changes for users
+
+- Without Home Server, other devices can no longer connect to port 42000.
+- Each address needs the code once, so the `http://192...` address and the `https://pinokio...localhost` address each ask.
+- Two computers with Home Server still find each other, but opening pages or searching apps on the other one from here is refused: Pinokio cannot send the code yet.
+- Sharing Pinokio itself through Cloudflare or local sharing now asks for the code. Shared apps do not.
+
+### Limits
+
+- Everyone with the code can do everything. There are no separate users or roles.
+- Home Server over `http://` is not encrypted. Someone who can read the network traffic can take the login.
+- Apps that Pinokio runs are not covered. An app that listens on the network is open to the network.
+- Everyone in the Tailscale network who can reach the Remote device can use Pinokio.
+- Any program on this computer is trusted, and so is a web page that such a program serves on `localhost`.
 
 Pushing to `main` of this repository starts the release workflow.
