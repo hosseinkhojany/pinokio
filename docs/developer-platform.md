@@ -31,7 +31,7 @@ On the computer that hosts Pinokio, a Claude Code hook updates the running app a
 - The work runs as the Windows task "Pinokio update". It has no schedule. A task is needed because an app that is started over SSH does not appear on the desktop.
 - Commits that only change `docs`, `.github` or the tests of pinokiod do not restart anything.
 - It does not install packages. After a change of dependencies, run `npm install` here first; the log says so.
-- A restart stops the apps and terminals that run in Pinokio.
+- A restart ends everything that runs in Pinokio. So the new version waits until no program runs in a terminal, such as a coding agent, a server or a started workspace. An empty terminal does not count. To restart at once, make the file `.claude/update-app/restart-now`.
 
 ## Where things are in pinokiod
 
