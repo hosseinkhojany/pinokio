@@ -39,3 +39,11 @@ These rules are for both repositories.
 ## A commit is a release
 
 On the computer that runs Pinokio for other people, new commits on `develop` are built and started without a further question. So test before you commit. The restart waits while a program runs in a terminal of Pinokio.
+
+## Name the session
+
+The list of sessions in Pinokio shows the title of each session. When the first message of a session is a command or a plugin, such as `/caveman`, the title is only that word, and all these sessions look the same.
+
+- At the end of every session, give it a title that says what was done, for example "Open dialogs without a grey background". This is a must when the first message is a command or a plugin.
+- In Claude Code use `/rename <title>`. Other agents use their own way to set the title.
+- Keep it short, in plain words, about the work and not about the tool.
