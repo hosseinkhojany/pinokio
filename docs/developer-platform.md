@@ -17,7 +17,7 @@ On Windows, `npm install` in this repository builds native packages. It needs Vi
 
 ## Running the pinokiod tests
 
-Run the tests of this fork from the pinokiod folder: `node --test test/projects.test.js test/projects-page.test.js test/workspaces.test.js test/people.test.js test/access.test.js test/shell-injection.test.js test/agents.test.js test/shell-sessions.test.js test/agent-bar-shell-tabs.test.js test/terminal-session-titles.test.js test/telegram.test.js`
+Run the tests of this fork from the pinokiod folder: `node --test test/projects.test.js test/projects-page.test.js test/workspaces.test.js test/people.test.js test/people-page.test.js test/given-apps.test.js test/access.test.js test/shell-injection.test.js test/agents.test.js test/shell-sessions.test.js test/agent-bar-shell-tabs.test.js test/terminal-session-titles.test.js test/telegram.test.js`
 
 **Before you run the whole suite, point `TEMP` and `TMP` at a folder you can empty afterwards.** On Windows, `test/vault-engine.test.js` leaves about 5 GB behind on every run. A few runs can fill the disk, and Windows then deletes System Restore points.
 
@@ -176,17 +176,18 @@ Every page and call of pinokiod can end in a command on the computer. One guard 
 
 ### People
 
-The **People** page lists who else may use Pinokio. Each person has a code of their own, a role and a list of projects.
+The **People** page lists who else may use Pinokio. Each person has a code of their own, a role, a list of projects and a list of apps from My Apps.
 
 | Role | Can do |
 |---|---|
 | Super admin | Everything. Built in, cannot be removed. This is the owner. |
 | Admin | Everything, also manage people, but not see or change the code of the super admin |
-| Developer | In the given projects: edit files, start and stop commands, use terminals, and create and delete workspaces |
-| Viewer | See the given projects, their workspaces and the output |
+| Developer | In the given projects: edit files, start and stop commands, use terminals, and create and delete workspaces. Start, stop and open the given apps |
+| Viewer | See the given projects, their workspaces and the output. Open the given apps while they run |
 
 - **Closed by default.** For developers and viewers, `server/lib/people.js` names each address and websocket message that is open. Everything else is refused, also what Pinokio adds later. A test compares this with all routes of the server.
 - **Their websocket messages are made anew** from the allowed parts, with the folder of the workspace. The page of a shell gets a fixed folder and command too.
+- **Given apps** are on the first page of the person, below the projects (`server/public/given-apps.js`). Start and Stop do the same as those of the Remote page (`startGivenApp()` and `stopGivenApp()` in `server/index.js`). Open leads to the address that works on the device of the person, through Home Server or Remote. To let a developer edit the files of an app, open its folder as a project and give that.
 - **Rights are read on each request.** A change or removal also cuts open connections at once. Commands that already run go on.
 - **The log** at the end of the page says who signed in, changed people, or worked on projects and workspaces. It is `~/.pinokio/audit.log`.
 
@@ -202,7 +203,8 @@ The **People** page lists who else may use Pinokio. Each person has a code of th
 ### Limits
 
 - Home Server over `http://` is not encrypted. Someone who can read the network traffic can take the login.
-- Apps that Pinokio runs are not covered. An app that listens on the network is open to the network.
+- Apps that Pinokio runs are not covered. An app that listens on the network is open to the network. Giving an app to a person decides who sees, starts and stops it in Pinokio, not who can open its address.
+- An app is given by the name of its folder. After a rename it has to be given again, and another app that gets the same name is given too.
 - There is one group of people. Separate teams and a role for each project do not exist yet.
 - Any program on this computer is trusted, and so is a web page that such a program serves on `localhost`.
 
