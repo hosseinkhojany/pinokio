@@ -17,7 +17,7 @@ On Windows, `npm install` in this repository builds native packages. It needs Vi
 
 ## Running the pinokiod tests
 
-Run the tests of this fork from the pinokiod folder: `node --test test/projects.test.js test/projects-page.test.js test/workspaces.test.js test/people.test.js test/access.test.js test/shell-injection.test.js test/agents.test.js`
+Run the tests of this fork from the pinokiod folder: `node --test test/projects.test.js test/projects-page.test.js test/workspaces.test.js test/people.test.js test/access.test.js test/shell-injection.test.js test/agents.test.js test/shell-sessions.test.js test/agent-bar-shell-tabs.test.js test/terminal-session-titles.test.js`
 
 **Before you run the whole suite, point `TEMP` and `TMP` at a folder you can empty afterwards.** On Windows, `test/vault-engine.test.js` leaves about 5 GB behind on every run. A few runs can fill the disk, and Windows then deletes System Restore points.
 
@@ -30,6 +30,7 @@ On the computer that hosts Pinokio, a Claude Code hook updates the running app a
 - It lives in `.claude/`, which is not in Git: `settings.local.json` has the hook, `update-app/` the script and its log.
 - The work runs as the Windows task "Pinokio update". It has no schedule. A task is needed because an app that is started over SSH does not appear on the desktop.
 - Commits that only change `docs`, `.github` or the tests of pinokiod do not restart anything.
+- Settings and the start screen show the build number beside the version, such as `8.4.1 build 2273`. It is the number of commits on `develop` in both repositories together, so it goes up with every change. The script writes it to `build.json`; an app that was built another way, or that runs from its code, has none.
 - It does not install packages. After a change of dependencies, run `npm install` here first; the log says so.
 - A restart ends everything that runs in Pinokio. So the new version waits until no program runs in a terminal, such as a coding agent, a server or a started workspace. An empty terminal does not count. It also waits while the AI Agent works. To restart at once, make the file `.claude/update-app/restart-now`.
 
@@ -46,6 +47,7 @@ On the computer that hosts Pinokio, a Claude Code hook updates the running app a
 | People, roles and the log | `server/lib/people.js`, `server/routes/people.js`, `server/views/people.ejs`, `server/public/people.js` |
 | AI Agent | `server/lib/agents.js` (sessions), `jcode.js`, `acp.js`, `process_job.js`, `server/scripts/jcode_gate.js`, `server/routes/agents.js`, `server/views/agent.ejs`, `server/public/agent.*` |
 | Workspaces | `server/lib/workspaces.js`, and the same routes, page and script as projects |
+| Terminals and their sessions | `server/public/shell-sessions.js` (the list), `agent-bar-panel.js` (the docked window and its tabs), `server/lib/terminal_session_helpers.js` (earlier sessions) |
 | Projects | `server/lib/projects.js`, `server/routes/projects.js`, `server/views/project*.ejs`, `server/public/projects.js` |
 
 ## Terms
@@ -56,12 +58,23 @@ On the computer that hosts Pinokio, a Claude Code hook updates the running app a
 
 ## Working in a project directly
 
-A workspace is not needed to work on a project. The page of a project has a start command, a terminal and **Edit files**, all for the folder of the project itself.
+A workspace is not needed to work on a project. The page of a project shows its terminals and its files, both for the folder of the project itself.
 
 - In code this is the same as a workspace whose id is the id of the project: see `get()` in `server/lib/workspaces.js`. It is in no list and is never deleted.
-- **Stop** ends only the start command here. Terminals in the folder go on, because the owner and others can be at work there.
+- **The page has no start command and no list of workspaces** since 2026-12-31: the owner wanted the files there instead. The routes are still there, and the page of a workspace still opens by its address.
 - The file editor is Pinokio's own (`server/routes/files.js`). It opens the folders of projects and workspaces, and refuses links that lead out of them. It cannot make new files; use a terminal for that.
 - Several people share one folder and one branch. The last one to save a file wins.
+
+## Terminals and sessions
+
+The page of a project lists its sessions. The same list is behind the clock button of a docked terminal window, and behind **Sessions** in the toolbar of a terminal that fills the page.
+
+- **Running** has the terminals in the folder of the project or below it. The bar at the top counts them too ("3 running").
+- **Previous** has earlier sessions of Claude, Codex and Gemini in this folder, also those that were not started in Pinokio. A click takes the session up again in a new terminal. A plain terminal that has ended is not listed: nothing of it is kept.
+- **Tabs:** the terminals of a project share one docked window. **+** adds one. The x of a tab closes the tab and the terminal goes on; **Stop** ends it. The tabs come back after a change of page.
+- The names come from the files that the agents keep themselves, such as `~/.claude/projects`. Only the first and last 256 KB of a Claude transcript are read: all of them together can be gigabytes.
+- A session that is still open in another program is also under Previous. Pinokio cannot see that it is open.
+- Only the owner and admins see the list. A developer has **New terminal** there, without the sessions of others.
 
 ## How a workspace works
 

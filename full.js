@@ -674,6 +674,9 @@ const updateSplashWindow = ({ state = 'loading', message, detail, logPath, icon 
   const version = getSplashVersion()
   if (version) {
     query.version = version
+    if (config && config.build) {
+      query.build = String(config.build)
+    }
   }
   win.loadFile(path.join(__dirname, 'splash.html'), { query }).finally(() => {
     if (!win.isDestroyed()) {

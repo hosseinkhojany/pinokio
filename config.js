@@ -1,6 +1,8 @@
 const Store = require('electron-store');
 const packagejson = require("./package.json")
 const store = new Store();
+// { number }: made when the app is built, not there when it runs from its code
+const build = (() => { try { return require("./build.json").number } catch (_) { return "" } })()
 module.exports = {
   newsfeed: (gitRemote) => {
     return `https://pinokiocomputer.github.io/home/item?uri=${gitRemote}&display=feed`
@@ -16,5 +18,6 @@ module.exports = {
   install: "https://pinokiocomputer.github.io/program.pinokio.computer/#/?id=install",
   agent: "electron",
   version: packagejson.version,
+  build,
   store
 }

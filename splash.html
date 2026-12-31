@@ -149,7 +149,7 @@ body.error .loader {
   document.getElementById('title').textContent = message
   if (version) {
     const versionEl = document.getElementById('version')
-    versionEl.textContent = `Version ${version}`
+    versionEl.textContent = `Version ${version}${params.get('build') ? ` build ${params.get('build')}` : ''}`
     versionEl.hidden = false
   }
   if (state === 'error') {
