@@ -17,7 +17,7 @@ On Windows, `npm install` in this repository builds native packages. It needs Vi
 
 ## Running the pinokiod tests
 
-Run the tests of this fork from the pinokiod folder: `node --test test/projects.test.js test/projects-page.test.js test/workspaces.test.js test/people.test.js test/people-page.test.js test/given-apps.test.js test/access.test.js test/shell-injection.test.js test/agents.test.js test/shell-sessions.test.js test/agent-bar-shell-tabs.test.js test/terminal-session-titles.test.js test/telegram.test.js test/telegram-admin.test.js`
+Run the tests of this fork from the pinokiod folder: `node --test test/projects.test.js test/projects-page.test.js test/workspaces.test.js test/people.test.js test/people-page.test.js test/given-apps.test.js test/access.test.js test/shell-injection.test.js test/agents.test.js test/shell-sessions.test.js test/agent-bar-shell-tabs.test.js test/terminal-session-titles.test.js test/idle-terminals.test.js test/telegram.test.js test/telegram-admin.test.js`
 
 **Before you run the whole suite, point `TEMP` and `TMP` at a folder you can empty afterwards.** On Windows, `test/vault-engine.test.js` leaves about 5 GB behind on every run. A few runs can fill the disk, and Windows then deletes System Restore points.
 
@@ -73,6 +73,7 @@ The page of a project lists its sessions. The same list is behind the clock butt
 - **Running** has the terminals in the folder of the project or below it. The bar at the top counts them too ("3 running").
 - **Previous** has earlier sessions of Claude, Codex and Gemini in this folder, also those that were not started in Pinokio. A click takes the session up again in a new terminal. A plain terminal that has ended is not listed: nothing of it is kept.
 - **Tabs:** the terminals of a project share one docked window. **+** adds one. The x of a tab closes the tab and the terminal goes on; **Stop** ends it. The tabs come back after a change of page.
+- **Idle terminals stop by themselves.** A terminal with no program in it and no output for 30 minutes is stopped, as with **Stop**: its screen is lost and it is not listed under Previous. A program in it, such as a coding agent that waits for input or a server, keeps it. Only terminals that have a `terminal_id` count, not the shells that an app's script runs. It is `server/lib/idle_terminals.js`, and the time is a constant in it.
 - The names come from the files that the agents keep themselves, such as `~/.claude/projects`. Only the first and last 256 KB of a Claude transcript are read: all of them together can be gigabytes.
 - A session that is still open in another program is also under Previous. Pinokio cannot see that it is open.
 - Only the owner and admins see the list. A developer has **New terminal** there, without the sessions of others.
