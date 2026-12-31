@@ -1,6 +1,6 @@
 # Developer platform: architecture and decisions
 
-This fork grows Pinokio into a self-hosted developer platform, one step at a time. Phase 1 added **Projects**: open a local folder or clone a Git repository, without turning it into a Pinokio app. Phase 2 added **Workspaces**: work on several branches of a project at the same time. Phase 3 added **People**: give others access to chosen projects.
+This fork grows Pinokio into a self-hosted developer platform, one step at a time. Phase 1 added **Projects**: open a local folder or clone a Git repository, without turning it into a Pinokio app. Phase 2 added **Workspaces**: work on several branches of a project at the same time. Phase 3 added **People**: give others access to chosen projects. Phase 4 added the **AI Agent**: work on a project with a coding agent in a page of Pinokio.
 
 ## Two repositories
 
@@ -17,7 +17,7 @@ On Windows, `npm install` in this repository builds native packages. It needs Vi
 
 ## Running the pinokiod tests
 
-Run the tests of this fork from the pinokiod folder: `node --test test/projects.test.js test/projects-page.test.js test/workspaces.test.js test/people.test.js test/access.test.js test/shell-injection.test.js`
+Run the tests of this fork from the pinokiod folder: `node --test test/projects.test.js test/projects-page.test.js test/workspaces.test.js test/people.test.js test/access.test.js test/shell-injection.test.js test/agents.test.js`
 
 **Before you run the whole suite, point `TEMP` and `TMP` at a folder you can empty afterwards.** On Windows, `test/vault-engine.test.js` leaves about 5 GB behind on every run. A few runs can fill the disk, and Windows then deletes System Restore points.
 
@@ -31,7 +31,7 @@ On the computer that hosts Pinokio, a Claude Code hook updates the running app a
 - The work runs as the Windows task "Pinokio update". It has no schedule. A task is needed because an app that is started over SSH does not appear on the desktop.
 - Commits that only change `docs`, `.github` or the tests of pinokiod do not restart anything.
 - It does not install packages. After a change of dependencies, run `npm install` here first; the log says so.
-- A restart ends everything that runs in Pinokio. So the new version waits until no program runs in a terminal, such as a coding agent, a server or a started workspace. An empty terminal does not count. To restart at once, make the file `.claude/update-app/restart-now`.
+- A restart ends everything that runs in Pinokio. So the new version waits until no program runs in a terminal, such as a coding agent, a server or a started workspace. An empty terminal does not count. It also waits while the AI Agent works. To restart at once, make the file `.claude/update-app/restart-now`.
 
 ## Where things are in pinokiod
 
@@ -44,6 +44,7 @@ On the computer that hosts Pinokio, a Claude Code hook updates the running app a
 | Settings kept outside the home | `kernel/store.js`, in `~/.pinokio/config.json` |
 | Who may use the server | `server/lib/access.js` |
 | People, roles and the log | `server/lib/people.js`, `server/routes/people.js`, `server/views/people.ejs`, `server/public/people.js` |
+| AI Agent | `server/lib/agents.js` (sessions), `jcode.js`, `acp.js`, `process_job.js`, `server/scripts/jcode_gate.js`, `server/routes/agents.js`, `server/views/agent.ejs`, `server/public/agent.*` |
 | Workspaces | `server/lib/workspaces.js`, and the same routes, page and script as projects |
 | Projects | `server/lib/projects.js`, `server/routes/projects.js`, `server/views/project*.ejs`, `server/public/projects.js` |
 
@@ -99,6 +100,27 @@ A workspace is not needed to work on a project. The page of a project has a star
 - The pages show no list of changed files (see decision 3).
 - Network folders are refused, including WSL paths.
 - If Pinokio quits during a clone, the unfinished folder stays and must be deleted by hand.
+
+## AI Agent
+
+**AI Agent** on the page of a project or workspace opens a conversation with a coding agent that works in that folder. It takes text, pictures and files. Old sessions stay in the list.
+
+- **The agent is [jcode](https://github.com/1jehuang/jcode)** (MIT), version 1.12.0. Pinokio downloads it on first use, checks its checksum, and talks to it with ACP, an open protocol. `acp.js` knows nothing about jcode, so another agent can take its place.
+- **All its data is in `~/.pinokio/agents`,** apart from a jcode the user may have: the program, its login, the conversations and the attached files.
+- **It asks before it changes a file or runs a command.** jcode has no questions of its own, so Pinokio uses its `pre_tool` hook: `jcode_gate.js` asks Pinokio and refuses when anything goes wrong. In the composer the user can choose "Accept edits" or "Don't ask".
+- **Each session has a jcode of its own,** in a Windows job object. Stop ends it with everything it started, because jcode itself does not end running commands. The next message starts it again where it was. A crash of Pinokio ends them too.
+- **A repository can name programs that jcode starts with a session** (`.mcp.json`, `.jcode/mcp.json`, `.claude/mcp.json`). jcode has no switch against that, so the page shows them and asks for trust first, and again when they change.
+- **Keys of other programs are not used.** Variables such as `ANTHROPIC_API_KEY` are not passed on. That also means commands of the agent do not see them.
+- **Who can use it:** whoever has full access. Developers and viewers can't.
+
+Before a new version of jcode goes in, run `node test/jcode-real.js` in pinokiod. It uses the real program with a scripted model, without cost.
+
+Limits:
+- 64-bit Windows only. `process_job.js` has nothing for macOS and Linux yet.
+- **A question is not a sandbox.** An allowed command can do whatever the user of this computer can.
+- One gap in the questions remains: if Windows can't start the gate at all, jcode goes on without asking. Pinokio only checks that Node.js is there when a session starts.
+- Programs that the agent starts through WMI or as a scheduled task are not ended by Stop.
+- One model provider at a time, for all sessions.
 
 ## Who may use the server
 
