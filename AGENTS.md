@@ -22,6 +22,8 @@ Pinokio is made of two repositories. They normally lie next to each other in the
 
 If `../pinokiod` is not there, ask where it is. Do not edit `node_modules/pinokiod`: it is a copy.
 
+**Before you change a page, read "Interface rules" in `../pinokiod/AGENTS.md`.**
+
 `docs/developer-platform.md` describes projects, workspaces, people, terminals and the AI Agent.
 
 ## Git

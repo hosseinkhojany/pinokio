@@ -58,7 +58,7 @@ On the computer that hosts Pinokio, a Claude Code hook updates the running app a
 
 ## Working in a project directly
 
-A workspace is not needed to work on a project. The page of a project shows its terminals and its files, both for the folder of the project itself.
+A workspace is not needed to work on a project. The page of a project shows its terminals and, closed at first, its files, both for the folder of the project itself.
 
 - In code this is the same as a workspace whose id is the id of the project: see `get()` in `server/lib/workspaces.js`. It is in no list and is never deleted.
 - **The page has no start command and no list of workspaces** since 2026-12-31: the owner wanted the files there instead. The routes are still there, and the page of a workspace still opens by its address.
