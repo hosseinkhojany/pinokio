@@ -44,6 +44,6 @@ On the computer that runs Pinokio for other people, new commits on `develop` are
 
 The list of sessions in Pinokio shows the title of each session. When the first message of a session is a command or a plugin, such as `/caveman`, the title is only that word, and all these sessions look the same.
 
-- At the end of every session, give it a title that says what was done, for example "Open dialogs without a grey background". This is a must when the first message is a command or a plugin.
-- In Claude Code use `/rename <title>`. Other agents use their own way to set the title.
-- Keep it short, in plain words, about the work and not about the tool.
+- In Claude Code a hook names the session by itself. It uses the subject of the newest commit of the session, for example "Open dialogs without a grey background". Do not tell the user to type `/rename`.
+- So write each commit subject as a short title in plain words, about the work and not about the tool.
+- The hook is in `.claude/session-title/` of the computer that runs the agents. It is not in git. Other agents use their own way to set the title at the end of the session.
