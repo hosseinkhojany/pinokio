@@ -145,12 +145,13 @@ Limits:
 - **Terminals:** when a person typed, the output after the last key ran at least 2 seconds, and then stopped for 3 seconds, the last lines of the screen come with the keys 1, 2, 3, Enter and Esc. This covers both "done" and "asks", because a program such as Claude Code looks the same in both. A reply is typed into the terminal with Enter. A terminal that a person used says when it ended. Terminals that only scripts used stay silent.
 - **/sessions** lists the running terminals and open AI Agent sessions, each with Watch. The bot then streams that one session until **Stop watching** or **/unwatch**: the screen of a terminal every 3 seconds, or the messages and tools of the agent. The stream message then loses its buttons and says that watching stopped.
 - **/new** asks for a project, then starts Claude, Codex, Gemini, a plain terminal or an AI Agent session in its folder, and watches it. A terminal gets the start command of Pinokio's terminal starters and the id of the project's own "New terminal", so the project's page lists it under Running and opens it. For the AI Agent, a reply to the watch message is its first request. Workspaces are not offered, only the folder of the project.
+- **Numbers:** each session the bot names gets a number, shown as `[1]`, `[2]` and so on, from 1 up. A number is never given to a second session. `1: commit and push` sends that text to session 1, the same as a reply to one of its messages. A 👍 on the message says it went in; "Not sent: …" says why not.
 - **Kept in** `~/.pinokio/config.json`, key `telegram`: the token, the bot and the chat. The token never goes back to a page.
-- **For features later:** the bot knows nothing about sessions. A feature adds `command()`, `button()` and `reply()` handlers to it, as `telegram_sessions.js` does.
+- **For features later:** the bot knows nothing about sessions. A feature adds `command()`, `button()`, `reply()` and `numbered()` handlers to it, as `telegram_sessions.js` does.
 - **Who can set it up:** whoever has full access. Developers and viewers can't. Whoever has the paired chat can allow the agent's commands and type into terminals.
 
 Limits:
-- The link between a message and its session, and the code, are only in memory. After a restart of Pinokio a reply to an older message finds nothing.
+- The link between a message and its session, the numbers of the sessions, and the code are only in memory. After a restart of Pinokio a reply to an older message finds nothing, and the numbers start at 1 again.
 - One watched session at a time.
 - "Waits" is a guess from quiet output. A program that never stops drawing, such as a spinner, sends nothing.
 - One program at a time can read a bot's messages. A second Pinokio with the same token shows an error in Settings.
