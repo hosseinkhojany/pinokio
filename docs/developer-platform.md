@@ -140,24 +140,27 @@ Limits:
 
 **Settings → Telegram** connects a Telegram bot. Pinokio then tells the owner there when a session is done or asks something, and the owner can answer there.
 
-- **Setup:** make a bot with @BotFather, paste its token, then press **Open the bot** and Start. That sends `/start <code>`; the code is shown on the page, good for 10 minutes and used once. Only that private chat is heard; every other chat is not answered.
+- **Setup:** make a bot with @BotFather, paste its token, then press **Open the bot** and Start. That sends `/start <code>`; the code is shown on the page, good for 10 minutes and used once. That private chat is the owner's. Besides it only the chats of invited people are heard; every other chat is not answered.
+- **Other people:** under **Other people** in the same section, choose somebody from the People page and send them the link that it shows. The link works once, within 24 hours, and connects their own Telegram. The bot then does for them what their role allows: an admin can do all that the owner can; a developer sees and uses the terminals of the given projects and starts new ones there with /new; a viewer sees the output of the commands of the given projects, without keys. Only the owner and admins get the AI Agent, as on the pages. `people.socketRequest()` decides this for each message and button, so there is one set of rules.
+- **Who is told what:** the owner hears about all sessions. The others hear about those they started, wrote to or watch on Telegram. When several people get a question of the AI Agent, the first answer counts, and the message changes for all.
+- **How it ends:** **Remove** in this section, or a new code or Remove on the People page. The bot stops answering that chat at once. The log on the People page names the person for what they start, ask or allow on Telegram.
 - **AI Agent:** a question comes with Allow and Deny; "finished" with the last words of the agent; errors too. A reply to one of these messages is a new message to the session.
 - **Terminals:** when a person typed, the output after the last key ran at least 2 seconds, and then stopped for 3 seconds, the last lines of the screen come with the keys 1, 2, 3, Enter and Esc. This covers both "done" and "asks", because a program such as Claude Code looks the same in both. A reply is typed into the terminal with Enter. A terminal that a person used says when it ended. Terminals that only scripts used stay silent.
 - **/sessions** lists the running terminals and open AI Agent sessions, each with Watch. The bot then streams that one session until **Stop watching** or **/unwatch**: the screen of a terminal every 3 seconds, or the messages and tools of the agent. The stream message then loses its buttons and says that watching stopped.
 - **/new** asks for a project, then starts Claude, Codex, Gemini, a plain terminal or an AI Agent session in its folder, and watches it. A terminal gets the start command of Pinokio's terminal starters and the id of the project's own "New terminal", so the project's page lists it under Running and opens it. For the AI Agent, a reply to the watch message is its first request. Workspaces are not offered, only the folder of the project.
 - **Numbers:** each session the bot names gets a number, shown as `[1]`, `[2]` and so on, from 1 up. A number is never given to a second session. `1: commit and push` sends that text to session 1, the same as a reply to one of its messages. A 👍 on the message says it went in; "Not sent: …" says why not.
 - **Pictures and files:** a picture or a document, such as a `.md` file, goes to a session in the same two ways: as a reply to one of its messages, or with `1: text` as its caption. Without a text the session is told to see the attached files. An album goes as one message. The AI Agent gets them as attachments. For a terminal they are saved in `.pinokio-temp` of its folder, and their paths are typed after the text. That folder has a `.gitignore` of its own, so they are not committed. A file with no reply and no number goes nowhere, and the bot says how to choose a session.
-- **Kept in** `~/.pinokio/config.json`, key `telegram`: the token, the bot and the chat. The token never goes back to a page.
-- **For features later:** the bot knows nothing about sessions. A feature adds `command()`, `button()`, `reply()` and `numbered()` handlers to it, as `telegram_sessions.js` does.
-- **Who can set it up:** whoever has full access. Developers and viewers can't. Whoever has the paired chat can allow the agent's commands and type into terminals.
+- **Kept in** `~/.pinokio/config.json`, key `telegram`: the token, the bot, the chat of the owner and the chats and open invitations of the others. The token never goes back to a page.
+- **For features later:** the bot knows nothing about sessions. A feature adds `command()`, `button()`, `reply()` and `numbered()` handlers to it, as `telegram_sessions.js` does. Each handler gets the user, `{ chat, person }`, and has to check what that person may do; `person` is null for the owner.
+- **Who can set it up:** whoever has full access. Developers and viewers can't. Whoever has the chat of the owner or of an admin can allow the agent's commands and type into all terminals. Roles do not isolate here either, see "People" below.
 
 Limits:
 - The link between a message and its session, the numbers of the sessions, and the code are only in memory. After a restart of Pinokio a reply to an older message finds nothing, and the numbers start at 1 again.
-- One watched session at a time.
+- One watched session at a time for each person.
 - Files of up to 20 MB, which is the limit of Telegram for bots. Voice messages, videos and stickers are not taken. Files in `.pinokio-temp` stay until somebody deletes them.
 - "Waits" is a guess from quiet output. A program that never stops drawing, such as a spinner, sends nothing.
 - One program at a time can read a bot's messages. A second Pinokio with the same token shows an error in Settings.
-- Not done: desktop notifications are not forwarded, the parts cannot be switched off one by one, and there is one chat only.
+- Not done: desktop notifications are not forwarded, the parts cannot be switched off one by one, and groups are not answered.
 
 ## Who may use the server
 
