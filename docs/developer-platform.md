@@ -17,7 +17,7 @@ On Windows, `npm install` in this repository builds native packages. It needs Vi
 
 ## Running the pinokiod tests
 
-Run the tests of this fork from the pinokiod folder: `node --test test/projects.test.js test/projects-page.test.js test/workspaces.test.js test/people.test.js test/access.test.js test/shell-injection.test.js test/agents.test.js test/shell-sessions.test.js test/agent-bar-shell-tabs.test.js test/terminal-session-titles.test.js`
+Run the tests of this fork from the pinokiod folder: `node --test test/projects.test.js test/projects-page.test.js test/workspaces.test.js test/people.test.js test/access.test.js test/shell-injection.test.js test/agents.test.js test/shell-sessions.test.js test/agent-bar-shell-tabs.test.js test/terminal-session-titles.test.js test/telegram.test.js`
 
 **Before you run the whole suite, point `TEMP` and `TMP` at a folder you can empty afterwards.** On Windows, `test/vault-engine.test.js` leaves about 5 GB behind on every run. A few runs can fill the disk, and Windows then deletes System Restore points.
 
@@ -49,6 +49,7 @@ On the computer that hosts Pinokio, a Claude Code hook updates the running app a
 | Workspaces | `server/lib/workspaces.js`, and the same routes, page and script as projects |
 | Terminals and their sessions | `server/public/shell-sessions.js` (the list), `agent-bar-panel.js` (the docked window and its tabs), `server/lib/terminal_session_helpers.js` (earlier sessions) |
 | Projects | `server/lib/projects.js`, `server/routes/projects.js`, `server/views/project*.ejs`, `server/public/projects.js` |
+| Telegram | `server/lib/telegram.js` (the bot), `server/lib/telegram_sessions.js` (what it says about sessions), `server/routes/telegram.js`, `server/public/telegram-settings.js`, the Telegram section of `server/views/settings.ejs` |
 
 ## Terms
 
@@ -134,6 +135,25 @@ Limits:
 - One gap in the questions remains: if Windows can't start the gate at all, jcode goes on without asking. Pinokio only checks that Node.js is there when a session starts.
 - Programs that the agent starts through WMI or as a scheduled task are not ended by Stop.
 - One model provider at a time, for all sessions.
+
+## Telegram
+
+**Settings → Telegram** connects a Telegram bot. Pinokio then tells the owner there when a session is done or asks something, and the owner can answer there.
+
+- **Setup:** make a bot with @BotFather, paste its token, then press **Open the bot** and Start. That sends `/start <code>`; the code is shown on the page, good for 10 minutes and used once. Only that private chat is heard; every other chat is not answered.
+- **AI Agent:** a question comes with Allow and Deny; "finished" with the last words of the agent; errors too. A reply to one of these messages is a new message to the session.
+- **Terminals:** when a person typed, the work after it ran at least 10 seconds, and the output then stopped for 5 seconds, the last lines of the screen come with the keys 1, 2, 3, Enter and Esc. This covers both "done" and "asks", because a program such as Claude Code looks the same in both. A reply is typed into the terminal with Enter. A terminal that a person used says when it ended. Terminals that only scripts used stay silent.
+- **/sessions** lists the running terminals and open AI Agent sessions, each with Watch. The bot then streams that one session until **/unwatch**: the screen of a terminal every 3 seconds, or the messages and tools of the agent.
+- **Kept in** `~/.pinokio/config.json`, key `telegram`: the token, the bot and the chat. The token never goes back to a page.
+- **For features later:** the bot knows nothing about sessions. A feature adds `command()`, `button()` and `reply()` handlers to it, as `telegram_sessions.js` does.
+- **Who can set it up:** whoever has full access. Developers and viewers can't. Whoever has the paired chat can allow the agent's commands and type into terminals.
+
+Limits:
+- The link between a message and its session, and the code, are only in memory. After a restart of Pinokio a reply to an older message finds nothing.
+- One watched session at a time.
+- "Waits" is a guess from quiet output. A program that never stops drawing, such as a spinner, sends nothing.
+- One program at a time can read a bot's messages. A second Pinokio with the same token shows an error in Settings.
+- Not done: desktop notifications are not forwarded, the parts cannot be switched off one by one, and there is one chat only.
 
 ## Who may use the server
 
