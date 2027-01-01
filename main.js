@@ -1,3 +1,5 @@
+// Windows can start the app in System32. node-pty finds no shell when cmd.exe lies in the current folder
+if (process.platform === 'win32') process.chdir(require('os').homedir())
 const { app } = require('electron')
 const Pinokiod = require("pinokiod")
 const config = require('./config')
