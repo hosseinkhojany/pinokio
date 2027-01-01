@@ -17,7 +17,7 @@ On Windows, `npm install` in this repository builds native packages. It needs Vi
 
 ## Running the pinokiod tests
 
-Run the tests of this fork from the pinokiod folder: `node --test test/projects.test.js test/projects-page.test.js test/workspaces.test.js test/people.test.js test/people-page.test.js test/given-apps.test.js test/access.test.js test/shell-injection.test.js test/agents.test.js test/shell-sessions.test.js test/agent-bar-shell-tabs.test.js test/terminal-session-titles.test.js test/idle-terminals.test.js test/telegram.test.js test/telegram-admin.test.js`
+Run the tests of this fork from the pinokiod folder: `node --test test/projects.test.js test/projects-page.test.js test/workspaces.test.js test/people.test.js test/people-page.test.js test/given-apps.test.js test/access.test.js test/shell-injection.test.js test/agents.test.js test/shell-sessions.test.js test/agent-bar-shell-tabs.test.js test/terminal-session-titles.test.js test/idle-terminals.test.js test/telegram.test.js test/telegram-admin.test.js test/pipe.test.js`
 
 **Before you run the whole suite, point `TEMP` and `TMP` at a folder you can empty afterwards.** On Windows, `test/vault-engine.test.js` leaves about 5 GB behind on every run. A few runs can fill the disk, and Windows then deletes System Restore points.
 
@@ -65,6 +65,16 @@ A workspace is not needed to work on a project. The page of a project shows its 
 - **The page has no start command and no list of workspaces** since 2026-12-31: the owner wanted the files there instead. The routes are still there, and the page of a workspace still opens by its address.
 - The file editor is Pinokio's own (`server/routes/files.js`). It opens the folders of projects and workspaces, and refuses links that lead out of them. It cannot make new files; use a terminal for that.
 - Several people share one folder and one branch. The last one to save a file wins.
+
+## A project as an app
+
+**Make an app** on the page of a project opens the Create app dialog, filled in with a request for a coding agent (`makeAppUrl()` in `server/lib/projects.js`). The user picks the agent there, and can change the request first. Nothing new is saved: the result is a normal app in My Apps.
+
+- **The launcher is in `<home>/api/<name>`, the code stays where it is.** Each `shell.run` has the absolute path of the project. Deleting the app keeps the project. When the folder of the project moves, the paths in the launcher have to be changed.
+- **Your own devices** open the running app through Remote, and other people through Home Server or Remote, when the app was given to them on the People page. Both need the local variable `url`, which `start.js` sets.
+- **A public link** is `PINOKIO_SHARE_CLOUDFLARE=true` in the settings of the app, with `PINOKIO_SHARE_PASSCODE`. Without a passcode the app is open to everyone who has the link. Guesses are not limited, so use a long one. The link is a new one at each start.
+- A development server such as Vite refuses the host names of Remote and of the public link. The request asks for the production build for this reason.
+- Only the owner and admins see the button, and only for the project itself, not for a workspace, because a workspace is deleted.
 
 ## Terminals and sessions
 
